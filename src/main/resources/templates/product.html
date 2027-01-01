@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout :: page(${product.name}, ~{::content})}">
+<body>
+<th:block th:fragment="content">
+  <article class="product">
+    <div class="tile large"><th:block th:replace="~{fragments :: picture(${product.imageUrl}, ${product.name})}"/></div>
+    <div class="product-info">
+      <a class="crumb" th:href="@{/products(category=${product.category.slug})}" th:text="${product.category.name}">Kitchen</a>
+      <h1 th:text="${product.name}">Mug</h1>
+      <p class="price" th:text="${@formats.money(product.price)}">$11</p>
+      <p class="description" th:text="${product.description}">Text</p>
+      <form th:if="${product.inStock}" class="add" th:action="@{/cart/add}" method="post">
+        <input type="hidden" name="slug" th:value="${product.slug}">
+        <label for="quantity">Quantity</label>
+        <input id="quantity" type="number" name="quantity" value="1" min="1" th:max="${product.stock}" required>
+        <button class="button">Add to cart</button>
+      </form>
+      <p class="message" role="status" th:if="${addedToCart}"><span th:text="${addedToCart}">Added.</span> <a th:href="@{/cart}">View cart</a></p>
+      <p class="stock-note" th:if="${product.inStock and product.stock <= store.lowStockThreshold}">Only <span th:text="${product.stock}">3</span> left</p>
+      <p class="stock-note" th:unless="${product.inStock}">Sold out for now</p>
+    </div>
+  </article>
+  <section th:unless="${#lists.isEmpty(related)}">
+    <h2>More in <span th:text="${product.category.name}">Kitchen</span></h2>
+    <ul th:replace="~{fragments :: products(${related})}"></ul>
+  </section>
+</th:block>
+</body>
+</html>

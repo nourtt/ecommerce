@@ -1,0 +1,20 @@
+# Local development: embedded database, sample products, simulated card payments.
+spring:
+  datasource:
+    url: jdbc:h2:file:./data/kiosk
+    username: sa
+    password: ""
+
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false
+
+store:
+  admin:
+    email: admin@kiosk.test
+    password: demo-admin-pass
+  demo-customer:
+    email: customer@kiosk.test
+    password: demo-customer-pass

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:fragment="page(title, content)">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title} + ' · ' + ${store.name}">Store</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/icon.svg}">
+  <link rel="stylesheet" th:href="@{/css/store.css}">
+  <script th:src="@{/js/store.js}" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" th:href="@{/}" th:text="${store.name}">Kiosk</a>
+    <form class="search" role="search" th:action="@{/products}" method="get">
+      <label class="visually-hidden" for="site-search">Search products</label>
+      <input id="site-search" type="search" name="q" placeholder="Search products" th:value="${q}">
+      <button class="button on-blue">Search</button>
+    </form>
+    <nav class="account" aria-label="Account">
+      <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin}">Admin</a>
+      <a sec:authorize="isAuthenticated()" th:href="@{/orders}">Orders</a>
+      <form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post"><button class="link">Sign out</button></form>
+      <a sec:authorize="!isAuthenticated()" th:href="@{/login}">Sign in</a>
+      <a class="cart-link" th:href="@{/cart}">Cart <span class="count" th:if="${cartCount > 0}" th:text="${cartCount}">2</span></a>
+    </nav>
+  </div>
+  <div class="awning" aria-hidden="true"></div>
+</header>
+<nav class="wrap categories" aria-label="Categories">
+  <a th:href="@{/products}">All products</a>
+  <a th:each="c : ${navCategories}" th:href="@{/products(category=${c.slug})}" th:text="${c.name}"
+     th:attr="aria-current=${category == c.slug ? 'page' : null}">Category</a>
+</nav>
+<main id="main" class="wrap">
+  <p class="message" role="status" th:if="${notice}" th:text="${notice}"></p>
+  <p class="message bad" role="alert" th:if="${error}" th:text="${error}"></p>
+  <th:block th:replace="${content}"/>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <span th:text="${store.name}">Kiosk</span>
+    <span>Free shipping from <span th:text="${@formats.money(store.freeShippingFrom)}">$75</span></span>
+  </div>
+</footer>
+</body>
+</html>

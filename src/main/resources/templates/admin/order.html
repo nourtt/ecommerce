@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout :: page(|Order ${order.number}|, ~{::content})}">
+<body>
+<th:block th:fragment="content">
+  <nav th:replace="~{fragments :: adminNav('orders')}"></nav>
+  <div class="listing-head">
+    <div>
+      <h1>Order <span th:text="${order.number}">K-1</span></h1>
+      <p><span class="status" th:classappend="${#strings.toLowerCase(order.status)}" th:text="${order.status.label}">Placed</span>
+        <span class="muted"><span th:text="${@formats.date(order.createdAt)}">Date</span>, <span th:text="${order.user.fullName}">Name</span>
+          (<span th:text="${order.user.email}">email</span>)</span></p>
+    </div>
+    <div class="actions">
+      <form th:each="s : ${nextStatuses}" th:action="@{/admin/orders/{n}/status(n=${order.number})}" method="post"
+            th:attr="data-confirm=${s.name() == 'CANCELLED' ? 'Cancel this order and return the items to stock?' : null}">
+        <input type="hidden" name="status" th:value="${s.name()}">
+        <button class="button" th:classappend="${s.name() == 'CANCELLED'} ? 'quiet'"
+                th:text="${s.name() == 'CANCELLED' ? 'Cancel order' : 'Mark as ' + #strings.toLowerCase(s.label)}">Ship</button>
+      </form>
+    </div>
+  </div>
+  <section th:replace="~{fragments :: orderDetails(${order})}"></section>
+</th:block>
+</body>
+</html>

@@ -1,0 +1,42 @@
+# Base configuration: PostgreSQL, no sample data, no simulated payments.
+# For local development use the "demo" profile (application-demo.yml).
+spring:
+  application:
+    name: kiosk-store
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/kiosk}
+    username: ${DATABASE_USER:kiosk}
+    password: ${DATABASE_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
+server:
+  port: ${PORT:8080}
+  servlet:
+    session:
+      timeout: 2h
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${COOKIE_SECURE:true}
+
+store:
+  name: Kiosk
+  currency: USD        # any ISO 4217 code, e.g. EUR, KZT
+  locale: en-US        # controls number and date formatting
+  shipping-fee: 6.00
+  free-shipping-from: 75.00
+  low-stock-threshold: 5
+  upload-dir: ${UPLOAD_DIR:./uploads}
+  # Creates the first administrator on startup if that account does not exist yet.
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}

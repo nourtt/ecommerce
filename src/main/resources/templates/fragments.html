@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<ul class="products" th:fragment="products(items)">
+  <li th:each="p : ${items}" th:classappend="${!p.inStock} ? 'sold-out'">
+    <a th:href="@{/products/{slug}(slug=${p.slug})}">
+      <span class="tile"><th:block th:replace="~{fragments :: picture(${p.imageUrl}, '')}"/></span>
+      <span class="name" th:text="${p.name}">Name</span>
+      <span class="price" th:text="${@formats.money(p.price)}">$1</span>
+      <span class="stock" th:if="${!p.inStock}">Sold out</span>
+    </a>
+  </li>
+</ul>
+
+<th:block th:fragment="picture(url, alt)">
+  <img th:if="${url}" th:src="@{${url}}" th:alt="${alt}" width="400" height="400" loading="lazy">
+  <span th:unless="${url}" class="no-picture">No photo yet</span>
+</th:block>
+
+<nav class="pager" aria-label="Pages" th:fragment="pager(page, previous, next)" th:if="${page.totalPages > 1}">
+  <a class="button quiet" th:if="${page.hasPrevious()}" th:href="${previous}">Previous</a>
+  <span>Page <span th:text="${page.number + 1}">1</span> of <span th:text="${page.totalPages}">3</span></span>
+  <a class="button quiet" th:if="${page.hasNext()}" th:href="${next}">Next</a>
+</nav>
+
+<dl class="totals" th:fragment="totals(t)">
+  <div><dt>Subtotal</dt><dd th:text="${@formats.money(t.subtotal)}">$1</dd></div>
+  <div><dt>Shipping</dt><dd th:text="${t.shippingFee.signum() == 0 ? 'Free' : @formats.money(t.shippingFee)}">$1</dd></div>
+  <div class="grand"><dt>Total</dt><dd th:text="${@formats.money(t.total)}">$1</dd></div>
+</dl>
+
+<section class="split" th:fragment="orderDetails(order)">
+  <div>
+    <h2>Items</h2>
+    <ul class="lines">
+      <li th:each="item : ${order.items}">
+        <span class="thumb"><th:block th:replace="~{fragments :: picture(${item.product.imageUrl}, '')}"/></span>
+        <div class="line-main">
+          <strong th:text="${item.productName}">Name</strong>
+          <span class="muted"><span th:text="${item.quantity}">1</span> × <span th:text="${@formats.money(item.unitPrice)}">$1</span></span>
+        </div>
+        <span class="amount" th:text="${@formats.money(item.total)}">$1</span>
+      </li>
+    </ul>
+    <dl th:replace="~{fragments :: totals(${order})}"></dl>
+  </div>
+  <div class="panel">
+    <h2>Delivery</h2>
+    <address th:with="a=${order.shippingAddress}">
+      <span th:text="${a.recipient}">Name</span><br>
+      <span th:text="${a.addressLine}">Street</span><br>
+      <span th:text="${a.city} + ' ' + ${a.postalCode}">City</span><br>
+      <span th:text="${a.country}">Country</span><br>
+      <span th:text="${a.phone}">Phone</span>
+    </address>
+    <h2>Payment</h2>
+    <p th:text="${order.paymentMethod.label}">Card</p>
+    <p class="muted" th:text="${order.paymentStatus.label}">Paid</p>
+  </div>
+</section>
+
+<nav class="tabs" aria-label="Admin" th:fragment="adminNav(active)">
+  <a th:href="@{/admin}" th:attr="aria-current=${active == 'overview' ? 'page' : null}">Overview</a>
+  <a th:href="@{/admin/orders}" th:attr="aria-current=${active == 'orders' ? 'page' : null}">Orders</a>
+  <a th:href="@{/admin/products}" th:attr="aria-current=${active == 'products' ? 'page' : null}">Products</a>
+  <a th:href="@{/admin/categories}" th:attr="aria-current=${active == 'categories' ? 'page' : null}">Categories</a>
+</nav>
+
+<div class="table-scroll" th:fragment="adminOrders(items)">
+  <table>
+    <thead><tr><th>Order</th><th>Customer</th><th>Placed</th><th>Status</th><th>Payment</th><th class="num">Total</th></tr></thead>
+    <tbody>
+      <tr th:each="o : ${items}">
+        <td><a th:href="@{/admin/orders/{n}(n=${o.number})}" th:text="${o.number}">K-1</a></td>
+        <td th:text="${o.user.fullName}">Name</td>
+        <td th:text="${@formats.date(o.createdAt)}">Date</td>
+        <td><span class="status" th:classappend="${#strings.toLowerCase(o.status)}" th:text="${o.status.label}">Placed</span></td>
+        <td th:text="${o.paymentStatus.label}">Paid</td>
+        <td class="num" th:text="${@formats.money(o.total)}">$1</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+</body>
+</html>

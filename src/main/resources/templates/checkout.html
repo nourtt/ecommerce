@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout :: page('Checkout', ~{::content})}">
+<body>
+<th:block th:fragment="content">
+  <h1>Checkout</h1>
+  <form class="split" th:object="${form}" th:action="@{/checkout}" method="post" data-once>
+    <div>
+      <fieldset>
+        <legend>Where should it go?</legend>
+        <div class="field">
+          <label for="recipient">Full name</label>
+          <input id="recipient" type="text" autocomplete="shipping name" th:field="*{recipient}" th:errorclass="invalid" required>
+          <span class="field-error" th:if="${#fields.hasErrors('recipient')}" th:errors="*{recipient}"></span>
+        </div>
+        <div class="field">
+          <label for="phone">Phone</label>
+          <input id="phone" type="tel" autocomplete="shipping tel" th:field="*{phone}" th:errorclass="invalid" required>
+          <span class="field-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></span>
+        </div>
+        <div class="field">
+          <label for="addressLine">Street address</label>
+          <input id="addressLine" type="text" autocomplete="shipping street-address" th:field="*{addressLine}" th:errorclass="invalid" required>
+          <span class="field-error" th:if="${#fields.hasErrors('addressLine')}" th:errors="*{addressLine}"></span>
+        </div>
+        <div class="pair">
+        <div class="field">
+          <label for="city">City</label>
+          <input id="city" type="text" autocomplete="shipping address-level2" th:field="*{city}" th:errorclass="invalid" required>
+          <span class="field-error" th:if="${#fields.hasErrors('city')}" th:errors="*{city}"></span>
+        </div>
+        <div class="field">
+          <label for="postalCode">Postal code</label>
+          <input id="postalCode" type="text" autocomplete="shipping postal-code" th:field="*{postalCode}" th:errorclass="invalid" required>
+          <span class="field-error" th:if="${#fields.hasErrors('postalCode')}" th:errors="*{postalCode}"></span>
+        </div>
+        </div>
+        <div class="field">
+          <label for="country">Country</label>
+          <input id="country" type="text" autocomplete="shipping country-name" th:field="*{country}" th:errorclass="invalid" required>
+          <span class="field-error" th:if="${#fields.hasErrors('country')}" th:errors="*{country}"></span>
+        </div>
+      </fieldset>
+    </div>
+    <div class="panel">
+      <h2>Your order</h2>
+      <ul class="mini-lines">
+        <li th:each="line : ${cart.lines}">
+          <span><span th:text="${line.quantity}">1</span> × <span th:text="${line.product.name}">Mug</span></span>
+          <span th:text="${@formats.money(line.total())}">$11</span>
+        </li>
+      </ul>
+      <dl th:replace="~{fragments :: totals(${cart.totals})}"></dl>
+      <input type="hidden" name="checkoutToken" th:value="${form.checkoutToken()}">
+      <input type="hidden" name="expectedTotal" th:value="${form.expectedTotal()}">
+      <fieldset>
+        <legend>How do you want to pay?</legend>
+        <label class="choice" th:each="m : ${paymentMethods}">
+          <input type="radio" name="paymentMethod" th:value="${m.name()}" th:checked="${m == form.paymentMethod()}" required>
+          <span th:text="${m.label}">Card</span>
+        </label>
+        <span class="field-error" th:if="${#fields.hasErrors('paymentMethod')}" th:errors="*{paymentMethod}"></span>
+        <p class="muted" th:if="${@environment.matchesProfiles('demo')}">This is a demo store. Card payments are simulated and nothing is charged.</p>
+      </fieldset>
+      <button class="button wide">Place order</button>
+    </div>
+  </form>
+</th:block>
+</body>
+</html>

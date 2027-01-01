@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout :: page(${heading}, ~{::content})}">
+<body>
+<th:block th:fragment="content">
+  <div class="listing-head">
+    <div>
+      <h1 th:text="${heading}">All products</h1>
+      <p class="muted">
+        <span th:text="${results.totalElements == 1 ? '1 product' : results.totalElements + ' products'}">12 products</span>
+        <th:block th:unless="${#strings.isEmpty(q)}">matching “<span th:text="${q}">mug</span>”.
+          <a th:href="@{/products(category=${category})}">Clear search</a></th:block>
+      </p>
+    </div>
+    <form class="sort" method="get" th:action="@{/products}" data-autosubmit>
+      <input type="hidden" name="q" th:value="${q}">
+      <input type="hidden" name="category" th:value="${category}">
+      <label for="sort">Sort by</label>
+      <select id="sort" name="sort">
+        <option th:each="s : ${sortOptions}" th:value="${s.name()}" th:text="${s.label}" th:selected="${s == sort}">Newest</option>
+      </select>
+      <button class="button quiet">Sort</button>
+    </form>
+  </div>
+  <ul th:replace="~{fragments :: products(${results.content})}"></ul>
+  <p class="empty" th:if="${results.empty}">Nothing here matches. Try a shorter search or <a th:href="@{/products}">see all products</a>.</p>
+  <nav th:replace="~{fragments :: pager(${results},
+      @{/products(q=${q},category=${category},sort=${sort.name()},page=${results.number - 1})},
+      @{/products(q=${q},category=${category},sort=${sort.name()},page=${results.number + 1})})}"></nav>
+</th:block>
+</body>
+</html>

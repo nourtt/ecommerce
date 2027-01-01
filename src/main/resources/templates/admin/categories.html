@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout :: page('Categories', ~{::content})}">
+<body>
+<th:block th:fragment="content">
+  <nav th:replace="~{fragments :: adminNav('categories')}"></nav>
+  <h1>Categories</h1>
+  <form class="inline" th:action="@{/admin/categories}" method="post">
+    <div class="field"><label for="name">New category</label><input id="name" name="name" type="text" maxlength="80" required></div>
+    <button class="button">Add category</button>
+  </form>
+  <ul class="mini-lines"><li th:each="c : ${categories}"><span th:text="${c.name}">Kitchen</span>
+    <a th:href="@{/products(category=${c.slug})}">View in store</a></li></ul>
+</th:block>
+</body>
+</html>

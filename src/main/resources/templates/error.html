@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<!-- Stands alone on purpose: it must render even when the database is down. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Something went wrong</title>
+  <link rel="stylesheet" th:href="@{/css/store.css}">
+</head>
+<body>
+<header class="site-header"><div class="awning" aria-hidden="true"></div></header>
+<main class="wrap narrow" th:switch="${status}">
+  <th:block th:case="404"><h1>We can't find that page</h1><p>It may have moved, or the product is no longer sold.</p></th:block>
+  <th:block th:case="403"><h1>You can't open this page</h1><p>Your session may have expired, or your account doesn't have access. Go back, reload and try again.</p></th:block>
+  <th:block th:case="*"><h1>Something went wrong</h1><p>That didn't work. Wait a moment and try again.</p></th:block>
+  <p><a class="button" th:href="@{/}">Back to the store</a></p>
+</main>
+</body>
+</html>

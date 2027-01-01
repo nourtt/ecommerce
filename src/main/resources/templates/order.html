@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout :: page(|Order ${order.number}|, ~{::content})}">
+<body>
+<th:block th:fragment="content">
+  <a class="crumb" th:href="@{/orders}">Your orders</a>
+  <div class="listing-head">
+    <div>
+      <h1>Order <span th:text="${order.number}">K-1</span></h1>
+      <p><span class="status" th:classappend="${#strings.toLowerCase(order.status)}" th:text="${order.status.label}">Placed</span>
+        <span class="muted" th:text="${@formats.date(order.createdAt)}">Date</span></p>
+    </div>
+    <form th:if="${order.cancellable}" th:action="@{/orders/{n}/cancel(n=${order.number})}" method="post" data-confirm="Cancel this order?">
+      <button class="button quiet">Cancel order</button>
+    </form>
+  </div>
+  <section th:replace="~{fragments :: orderDetails(${order})}"></section>
+</th:block>
+</body>
+</html>

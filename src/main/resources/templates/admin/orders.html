@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout :: page('Orders', ~{::content})}">
+<body>
+<th:block th:fragment="content">
+  <nav th:replace="~{fragments :: adminNav('orders')}"></nav>
+  <h1>Orders</h1>
+  <nav class="filters" aria-label="Filter by status">
+    <a th:href="@{/admin/orders}" th:attr="aria-current=${status == null ? 'page' : null}">All</a>
+    <a th:each="s : ${statuses}" th:href="@{/admin/orders(status=${s.name()})}" th:text="${s.label}" th:attr="aria-current=${s == status ? 'page' : null}">Placed</a>
+  </nav>
+  <p class="empty" th:if="${orders.empty}">No orders here.</p>
+  <div th:unless="${orders.empty}"><div th:replace="~{fragments :: adminOrders(${orders})}"></div></div>
+  <nav th:replace="~{fragments :: pager(${orders},
+      @{/admin/orders(status=${status},page=${orders.number - 1})},
+      @{/admin/orders(status=${status},page=${orders.number + 1})})}"></nav>
+</th:block>
+</body>
+</html>

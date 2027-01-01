@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout :: page('Cart', ~{::content})}">
+<body>
+<th:block th:fragment="content">
+  <h1>Your cart</h1>
+  <p class="empty" th:if="${cart.empty}">There's nothing in here yet. <a th:href="@{/products}">Find something you like</a>.</p>
+  <div class="split" th:unless="${cart.empty}">
+    <ul class="lines">
+      <li th:each="line : ${cart.lines}" th:with="p=${line.product}">
+        <span class="thumb"><th:block th:replace="~{fragments :: picture(${p.imageUrl}, '')}"/></span>
+        <div class="line-main">
+          <a th:href="@{/products/{slug}(slug=${p.slug})}" th:text="${p.name}">Mug</a>
+          <span class="muted" th:text="${@formats.money(p.price)}">$11</span>
+          <span class="field-error" th:if="${line.problem()}" th:text="${line.problem()}">Sold out</span>
+        </div>
+        <form class="quantity" th:action="@{/cart/items/{id}(id=${p.id})}" method="post" data-autosubmit>
+          <input type="number" name="quantity" min="1" max="99" required th:value="${line.quantity}" th:attr="aria-label=${'Quantity of ' + p.name}">
+          <button class="button quiet">Update</button>
+        </form>
+        <form th:action="@{/cart/items/{id}/remove(id=${p.id})}" method="post">
+          <button class="link" th:attr="aria-label=${'Remove ' + p.name}">Remove</button>
+        </form>
+        <span class="amount" th:text="${@formats.money(line.total())}">$22</span>
+      </li>
+    </ul>
+    <div class="panel">
+      <h2>Summary</h2>
+      <dl th:replace="~{fragments :: totals(${cart.totals})}"></dl>
+      <p class="muted" th:unless="${cart.totals.shippingFree}">Spend
+        <span th:text="${@formats.money(store.freeShippingFrom.subtract(cart.totals.subtotal))}">$10</span> more for free shipping.</p>
+      <a class="button wide" th:if="${cart.readyForCheckout}" th:href="@{/checkout}">Check out</a>
+      <p class="field-error" th:unless="${cart.readyForCheckout}">Fix the items marked in your cart to check out.</p>
+    </div>
+  </div>
+</th:block>
+</body>
+</html>

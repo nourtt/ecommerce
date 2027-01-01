@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout :: page('Your orders', ~{::content})}">
+<body>
+<th:block th:fragment="content">
+  <h1>Your orders</h1>
+  <p class="empty" th:if="${orders.empty}">You haven't ordered anything yet. <a th:href="@{/products}">Browse products</a>.</p>
+  <div class="table-scroll" th:unless="${orders.empty}">
+    <table>
+      <thead><tr><th>Order</th><th>Placed</th><th>Status</th><th class="num">Total</th></tr></thead>
+      <tbody>
+        <tr th:each="o : ${orders}">
+          <td><a th:href="@{/orders/{n}(n=${o.number})}" th:text="${o.number}">K-1</a></td>
+          <td th:text="${@formats.date(o.createdAt)}">Date</td>
+          <td><span class="status" th:classappend="${#strings.toLowerCase(o.status)}" th:text="${o.status.label}">Placed</span></td>
+          <td class="num" th:text="${@formats.money(o.total)}">$1</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <nav th:replace="~{fragments :: pager(${orders}, @{/orders(page=${orders.number - 1})}, @{/orders(page=${orders.number + 1})})}"></nav>
+</th:block>
+</body>
+</html>

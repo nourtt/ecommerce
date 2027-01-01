@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout :: page('Create an account', ~{::content})}">
+<body>
+<th:block th:fragment="content">
+  <div class="narrow">
+    <h1>Create an account</h1>
+    <form th:object="${form}" th:action="@{/register}" method="post">
+        <div class="field">
+          <label for="fullName">Full name</label>
+          <input id="fullName" type="text" autocomplete="name" th:field="*{fullName}" th:errorclass="invalid" required>
+          <span class="field-error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></span>
+        </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" type="email" autocomplete="username" th:field="*{email}" th:errorclass="invalid" required>
+          <span class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
+        </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required aria-describedby="password-hint">
+        <span id="password-hint" class="muted">At least 8 characters</span>
+        <span class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
+        <span class="field-error" th:if="${#fields.hasErrors('passwordWithinLimit')}" th:errors="*{passwordWithinLimit}"></span>
+      </div>
+      <button class="button wide">Create account</button>
+    </form>
+    <p>Already have one? <a th:href="@{/login}">Sign in</a></p>
+  </div>
+</th:block>
+</body>
+</html>

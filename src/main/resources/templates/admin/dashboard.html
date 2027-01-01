@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout :: page('Admin', ~{::content})}">
+<body>
+<th:block th:fragment="content">
+  <nav th:replace="~{fragments :: adminNav('overview')}"></nav>
+  <h1>Overview</h1>
+  <dl class="figures">
+    <div><dt>Orders to ship</dt><dd th:text="${toShip}">3</dd></div>
+    <div><dt>On their way</dt><dd th:text="${inTransit}">2</dd></div>
+    <div><dt>Paid so far</dt><dd th:text="${@formats.money(revenue)}">$100</dd></div>
+  </dl>
+  <h2>Waiting to ship</h2>
+  <p class="empty" th:if="${orders.empty}">Every order has been shipped.</p>
+  <div th:unless="${orders.empty}"><div th:replace="~{fragments :: adminOrders(${orders})}"></div></div>
+  <h2>Running low</h2>
+  <p class="empty" th:if="${#lists.isEmpty(lowStock)}">Stock looks fine.</p>
+  <ul class="mini-lines low" th:unless="${#lists.isEmpty(lowStock)}">
+    <li th:each="p : ${lowStock}"><a th:href="@{/admin/products/{id}(id=${p.id})}" th:text="${p.name}">Mug</a>
+      <span th:text="${p.stock == 0 ? 'Sold out' : p.stock + ' left'}">3 left</span></li>
+  </ul>
+</th:block>
+</body>
+</html>

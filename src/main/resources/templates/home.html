@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout :: page('Everyday goods', ~{::content})}">
+<body>
+<th:block th:fragment="content">
+  <section class="intro">
+    <div>
+      <h1>Good, plain things for every day</h1>
+      <p>A small range for the kitchen, the desk, the home and the outdoors.</p>
+      <a class="button" th:href="@{/products}">Browse all products</a>
+    </div>
+  </section>
+  <h2>New in</h2>
+  <ul th:replace="~{fragments :: products(${products})}"></ul>
+  <p class="empty" th:if="${#lists.isEmpty(products)}">Products will show up here as soon as they are added.</p>
+</th:block>
+</body>
+</html>

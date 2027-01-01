@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout :: page('Products', ~{::content})}">
+<body>
+<th:block th:fragment="content">
+  <nav th:replace="~{fragments :: adminNav('products')}"></nav>
+  <div class="listing-head">
+    <h1>Products</h1>
+    <a class="button" th:href="@{/admin/products/new}">Add product</a>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Product</th><th>Category</th><th>Visibility</th><th class="num">Stock</th><th class="num">Price</th></tr></thead>
+      <tbody>
+        <tr th:each="p : ${products}">
+          <td><a th:href="@{/admin/products/{id}(id=${p.id})}" th:text="${p.name}">Mug</a></td>
+          <td th:text="${p.category.name}">Kitchen</td>
+          <td th:text="${p.active ? 'On sale' : 'Hidden'}">On sale</td>
+          <td class="num" th:text="${p.stock}">3</td>
+          <td class="num" th:text="${@formats.money(p.price)}">$1</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <nav th:replace="~{fragments :: pager(${products}, @{/admin/products(page=${products.number - 1})}, @{/admin/products(page=${products.number + 1})})}"></nav>
+</th:block>
+</body>
+</html>
