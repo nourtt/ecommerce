@@ -36,8 +36,10 @@ and `TEST_DATABASE_PASSWORD` to an empty database.
 | `web`      | Storefront pages                                                    |
 | `config`   | Security, settings, first admin, demo data                          |
 
-The database schema is in `src/main/resources/db/migration`. Add a new `V2__...sql` file for each change; don't
-edit one that has already run.
+The database schema is in `src/main/resources/db/migration`, and PostgreSQL-only parts are in
+`src/main/resources/db/vendor/postgresql`. Add a new file with the next free number across both folders for each
+change; don't edit one that has already run. The search indexes need the `pg_trgm` extension, which ships with
+PostgreSQL 13 and later.
 
 Store name, currency, shipping fee and the free shipping threshold are under `store:` in `application.yml`.
 
@@ -48,6 +50,46 @@ Store name, currency, shipping fee and the free shipping threshold are under `st
 - The total the customer saw is compared with the current one. If a price changed, they are asked to confirm.
 - Status changes lock the order, so a repeated cancellation refunds and restocks once.
 - An admin's edit is refused if the product changed meanwhile, so it can't undo a sale.
+
+## Search performance
+
+Time to load a page with 100,000 products, median of 20 requests:
+
+| Page                                     | Before  | After  |
+|------------------------------------------|--------:|-------:|
+| Search, 8 matches                        | 147 ms  | 11 ms  |
+| Search, 255 matches                      | 283 ms  | 11 ms  |
+| Search, 4,744 matches                    | 148 ms  | 12 ms  |
+| Search, over half the catalog            | 151 ms  | 90 ms  |
+| Search, no match                         | 168 ms  | 4 ms   |
+| Search within a category                 | 24 ms   | 9 ms   |
+| All products, newest first               | 56 ms   | 14 ms  |
+| All products, by price                   | 138 ms  | 14 ms  |
+| All products, by name                    | 133 ms  | 14 ms  |
+| One category                             | 11 ms   | 9 ms   |
+| All products, page 5,000                 | 129 ms  | 51 ms  |
+
+Measured over HTTP on one MacBook Air, one request at a time, against PGlite (PostgreSQL compiled to WebAssembly).
+A native server will give different times.
+
+- **The problem:** `like '%text%'` can't use an ordinary index, so each search read the whole table, usually twice:
+  once for the page and once for the count.
+- **Indexes:** trigram indexes find text anywhere in a name or description. One index per sort order lets a
+  listing read its first page directly.
+- **Query:** with indexes alone, a search without matches stayed at about 160 ms in the database. PostgreSQL expected
+  matches to be common and walked the whole catalog in sort order. Always collecting matches first fixed that but
+  made very common words slower (249 ms). So search counts first, then picks the strategy that suits the count.
+- **The cost:** the indexes take 32 to 46 MB per 100,000 products, and adding 10,000 products in bulk takes about
+  0.7 s instead of 0.1 s. That's a good trade for a store, where products are read far more often than added.
+- **What's left:** the exact count is now the slowest part of a broad search. Searches of one or two letters
+  get little help from trigram indexes.
+
+To repeat it, start the packaged app on an empty PostgreSQL database, then:
+
+```bash
+psql "$YOUR_TEST_DATABASE" -f perf/seed-products.sql
+python3 perf/bench.py http://localhost:8080
+```
 
 ## Deploy it
 
