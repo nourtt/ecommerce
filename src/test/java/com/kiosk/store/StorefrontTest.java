@@ -2,22 +2,30 @@ package com.kiosk.store;
 
 import com.kiosk.store.account.StoreUser;
 import com.kiosk.store.account.User;
+import com.kiosk.store.catalog.CatalogService;
+import com.kiosk.store.catalog.Category;
 import com.kiosk.store.catalog.Product;
+import com.kiosk.store.catalog.ProductRepository;
+import com.kiosk.store.catalog.SortOption;
 import com.kiosk.store.order.Order;
 import com.kiosk.store.order.OrderRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -36,6 +44,8 @@ class StorefrontTest {
     @Autowired MockMvc mvc;
     @Autowired Fixtures fixtures;
     @Autowired OrderRepository orders;
+    @Autowired CatalogService catalog;
+    @Autowired ProductRepository products;
 
     @Test
     void publicPagesRender() throws Exception {
@@ -52,6 +62,64 @@ class StorefrontTest {
         mvc.perform(get("/products").param("q", "%")).andExpect(content().string(containsString("0 products")));
         mvc.perform(get("/products").param("q", "<script>")).andExpect(content().string(not(containsString("<script>\u201d"))));
         mvc.perform(get("/products").param("page", "-5").param("sort", "bogus")).andExpect(status().isOk());
+    }
+
+    @Test
+    void searchCombinesTextCategoryAndEverySortOrder() throws Exception {
+        for (SortOption sort : SortOption.values()) {
+            assertThat(names(catalog.search("steel", "kitchen", sort, 0))).containsExactly("Stovetop Kettle");
+            assertThat(catalog.search("steel", "no-such-category", sort, 0)).isEmpty();
+        }
+        assertThat(names(catalog.search("", "kitchen", SortOption.PRICE_LOW, 0)))
+                .containsExactly("Enamel Mug", "Oak Chopping Board", "Stovetop Kettle");
+        assertThat(names(catalog.search("steel", "", SortOption.PRICE_HIGH, 0)))
+                .containsExactly("Stovetop Kettle", "Trail Water Bottle");
+    }
+
+    @Test
+    void searchPagesThroughEveryMatchOnceAndSkipsHiddenProducts() {
+        String word = "w" + UUID.randomUUID().toString().substring(0, 8);
+        Product hidden = fixtures.product("1.00", 1);
+        hidden.update(word, "x", hidden.getPrice(), 1, hidden.getCategory(), false);
+        products.save(hidden);
+        for (int i = 0; i < 15; i++) {
+            Product product = fixtures.product("10.00", 1); // equal prices: the order must still be stable
+            product.update(word.toUpperCase() + " " + i, "x", product.getPrice(), 1, product.getCategory(), true);
+            products.save(product);
+        }
+
+        Page<Product> first = catalog.search(word, "", SortOption.PRICE_LOW, 0);
+        Page<Product> second = catalog.search(word, "", SortOption.PRICE_LOW, 1);
+
+        assertThat(first.getTotalElements()).isEqualTo(15);
+        assertThat(first).hasSize(12);
+        assertThat(second).hasSize(3);
+        assertThat(names(first)).doesNotContainAnyElementsOf(names(second));
+    }
+
+    @Test
+    void rareAndCommonMatchesComeBackInTheSameOrder() {
+        // Search switches strategy above 1,000 matches. Both must agree on what is found and in which order.
+        String word = "w" + UUID.randomUUID().toString().substring(0, 8);
+        Category category = fixtures.product("1.00", 1).getCategory();
+        products.saveAll(IntStream.rangeClosed(0, 1_000).mapToObj(i -> new Product(word + " " + i, word + "-" + i, "x",
+                new BigDecimal(1 + i % 7), 1, null, category)).toList());
+
+        for (SortOption sort : SortOption.values()) {
+            for (Long categoryId : Arrays.asList(null, category.getId())) {
+                PageRequest page = PageRequest.of(3, 12, sort.toSort());
+                assertThat(products.findCommonMatches("%" + word + "%", categoryId, page)).extracting(Product::getId)
+                        .hasSize(12)
+                        .isEqualTo(products.findRareMatches("%" + word + "%", categoryId, page).stream().map(Product::getId).toList());
+            }
+        }
+        Page<Product> last = catalog.search(word, "", SortOption.NAME, 83);
+        assertThat(last.getTotalElements()).isEqualTo(1_001);
+        assertThat(last).hasSize(5);
+    }
+
+    private static List<String> names(Page<Product> page) {
+        return page.map(Product::getName).getContent();
     }
 
     @Test
