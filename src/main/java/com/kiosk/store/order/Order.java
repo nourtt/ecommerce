@@ -44,6 +44,9 @@ public class Order {
     private BigDecimal shippingFee;
     private BigDecimal total;
     private Instant createdAt = Instant.now();
+    private Long sharedCartId;
+    /** When a split order is cancelled unless everyone has paid. */
+    private Instant paymentDeadline;
     @OneToMany(mappedBy = "order", cascade = CascadeType.PERSIST)
     @OrderBy("id")
     private List<OrderItem> items = new ArrayList<>();
@@ -52,7 +55,7 @@ public class Order {
     }
 
     Order(String number, String checkoutToken, User user, PaymentMethod paymentMethod,
-          ShippingAddress shippingAddress, Totals totals) {
+          ShippingAddress shippingAddress, Totals totals, Long sharedCartId) {
         this.number = number;
         this.checkoutToken = checkoutToken;
         this.user = user;
@@ -61,10 +64,25 @@ public class Order {
         this.subtotal = totals.subtotal();
         this.shippingFee = totals.shippingFee();
         this.total = totals.total();
+        this.sharedCartId = sharedCartId;
     }
 
-    void addItem(Product product, int quantity) {
-        items.add(new OrderItem(this, product, quantity));
+    void addItem(User buyer, Product product, int quantity) {
+        items.add(new OrderItem(this, buyer, product, quantity));
+    }
+
+    void awaitPaymentUntil(Instant deadline) {
+        this.status = OrderStatus.AWAITING_PAYMENT;
+        this.paymentDeadline = deadline;
+    }
+
+    void completeSplitPayment() {
+        this.status = OrderStatus.PLACED;
+        this.paymentStatus = PaymentStatus.PAID;
+    }
+
+    boolean isPastPaymentDeadline() {
+        return paymentDeadline != null && !Instant.now().isBefore(paymentDeadline);
     }
 
     void markPaid(String reference) {
@@ -87,6 +105,8 @@ public class Order {
     public BigDecimal getShippingFee() { return shippingFee; }
     public BigDecimal getTotal() { return total; }
     public Instant getCreatedAt() { return createdAt; }
+    public Long getSharedCartId() { return sharedCartId; }
+    public Instant getPaymentDeadline() { return paymentDeadline; }
     public List<OrderItem> getItems() { return items; }
     public boolean isCancellable() { return status.canMoveTo(OrderStatus.CANCELLED); }
 }

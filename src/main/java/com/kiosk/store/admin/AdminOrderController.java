@@ -64,6 +64,7 @@ class AdminOrderController {
     String detail(@PathVariable String number, Model model) {
         Order order = orders.findByNumber(number).orElseThrow(OrderNotFoundException::new);
         model.addAttribute("order", order);
+        model.addAttribute("shares", orderService.sharesOf(order));
         model.addAttribute("nextStatuses", Arrays.stream(OrderStatus.values())
                 .filter(order.getStatus()::canMoveTo).toList());
         return "admin/order";

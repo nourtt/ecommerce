@@ -22,6 +22,8 @@ spring:
 
 server:
   port: ${PORT:8080}
+  # Set to "framework" behind a proxy that sets X-Forwarded-*, so join links get the public address.
+  forward-headers-strategy: ${FORWARD_HEADERS:none}
   servlet:
     session:
       timeout: 2h
@@ -37,6 +39,7 @@ store:
   shipping-fee: 6.00
   free-shipping-from: 75.00
   low-stock-threshold: 5
+  split-payment-window: 30m   # how long friends have to pay their parts of a shared order
   upload-dir: ${UPLOAD_DIR:./uploads}
   # Creates the first administrator on startup if that account does not exist yet.
   admin:

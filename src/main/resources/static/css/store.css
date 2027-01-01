@@ -69,7 +69,7 @@ legend { font-size: 1.2rem; font-weight: 700; margin-bottom: 1rem; padding: 0; }
 .choice + .button { margin-top: 1rem; }
 .inline { display: flex; align-items: end; gap: .75rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
 .inline .field { margin: 0; flex: 0 1 20rem; }
-.enhanced button { display: none; }
+.js [data-autosubmit] button { display: none; }
 .message { background: var(--good-bg); color: var(--good); border-radius: var(--radius); padding: .75rem 1rem; margin: 0 0 1.5rem; font-weight: 600; }
 .message a { color: inherit; }
 .message.bad { background: var(--bad-bg); color: var(--bad); }
@@ -138,9 +138,24 @@ th { font-size: .9rem; color: var(--muted); font-weight: 600; }
 tbody tr { border-top: 1px solid var(--line); }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 .status { display: inline-block; border-radius: 6px; padding: .1rem .55rem; font-size: .9rem; font-weight: 600; background: #fff0c4; color: #6b4b00; }
+.status.awaiting_payment { background: #ffe0d8; color: #8a2c16; }
 .status.shipped { background: #dfe7ff; color: var(--blue-dark); }
 .status.delivered { background: var(--good-bg); color: var(--good); }
 .status.cancelled { background: #e6e9f0; color: var(--muted); }
+
+/* Shared carts */
+.aside { margin-top: 2rem; }
+.destination { grid-column: 1 / -1; max-width: 20rem; }
+.person + .person { margin-top: 2rem; }
+.person-head { display: flex; align-items: baseline; gap: .25rem 1rem; flex-wrap: wrap; border-bottom: 2px solid var(--ink); padding-bottom: .4rem; }
+.person-head h2 { margin: 0; font-size: 1.1rem; }
+.person-head h2 .muted { font-weight: 400; }
+.person .lines li:first-child { padding-top: 1rem; }
+.link-actions { display: flex; gap: .25rem 1.25rem; flex-wrap: wrap; margin-top: .35rem; }
+html:not(.js) [data-copy] { display: none; }
+.shares li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; padding: .85rem 0; border-bottom: 1px solid var(--line); }
+.shares form { flex-basis: 100%; }
+.quiet-action { margin-top: 1rem; }
 
 /* Admin */
 .tabs, .filters { display: flex; flex-wrap: wrap; gap: .25rem .5rem; margin-bottom: 1.5rem; }
@@ -157,6 +172,7 @@ tbody tr { border-top: 1px solid var(--line); }
 
 @media (max-width: 52rem) {
   .split { grid-template-columns: minmax(0, 1fr); }
+  .payment { order: -1; } /* what you owe comes before the list of items */
   .intro { background-size: auto 10rem; padding-bottom: 11rem; background-position: center bottom; }
 }
 @media (max-width: 40rem) {

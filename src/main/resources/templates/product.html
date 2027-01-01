@@ -12,11 +12,18 @@
       <p class="description" th:text="${product.description}">Text</p>
       <form th:if="${product.inStock}" class="add" th:action="@{/cart/add}" method="post">
         <input type="hidden" name="slug" th:value="${product.slug}">
+        <div class="field destination" th:unless="${#lists.isEmpty(sharedCarts)}">
+          <label for="destination">Add to</label>
+          <select id="destination" name="sharedCart">
+            <option value="">My own cart</option>
+            <option th:each="c : ${sharedCarts}" th:value="${c.id}" th:text="${c.name}" th:selected="${c.id == selectedCart}">Camping trip</option>
+          </select>
+        </div>
         <label for="quantity">Quantity</label>
         <input id="quantity" type="number" name="quantity" value="1" min="1" th:max="${product.stock}" required>
         <button class="button">Add to cart</button>
       </form>
-      <p class="message" role="status" th:if="${addedToCart}"><span th:text="${addedToCart}">Added.</span> <a th:href="@{/cart}">View cart</a></p>
+      <p class="message" role="status" th:if="${addedToCart}"><span th:text="${addedToCart}">Added.</span> <a th:href="@{${cartUrl}}">View cart</a></p>
       <p class="stock-note" th:if="${product.inStock and product.stock <= store.lowStockThreshold}">Only <span th:text="${product.stock}">3</span> left</p>
       <p class="stock-note" th:unless="${product.inStock}">Sold out for now</p>
     </div>

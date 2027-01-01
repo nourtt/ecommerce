@@ -9,6 +9,8 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 public interface OrderRepository extends JpaRepository<Order, Long> {
@@ -28,6 +30,16 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     @EntityGraph(attributePaths = "user")
     Page<Order> findByStatusOrderByCreatedAtDescIdDesc(OrderStatus status, Pageable pageable);
+
+    Optional<Order> findFirstBySharedCartIdOrderByIdDesc(Long sharedCartId);
+
+    boolean existsBySharedCartIdAndStatusNot(Long sharedCartId, OrderStatus status);
+
+    @Query("""
+            select o.number from Order o
+            where o.status = com.kiosk.store.order.OrderStatus.AWAITING_PAYMENT and o.paymentDeadline <= :now
+            """)
+    List<String> findNumbersPastDeadline(Instant now);
 
     long countByStatus(OrderStatus status);
 

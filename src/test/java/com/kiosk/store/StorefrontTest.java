@@ -2,6 +2,7 @@ package com.kiosk.store;
 
 import com.kiosk.store.account.StoreUser;
 import com.kiosk.store.account.User;
+import com.kiosk.store.cart.Cart;
 import com.kiosk.store.catalog.CatalogService;
 import com.kiosk.store.catalog.Category;
 import com.kiosk.store.catalog.Product;
@@ -9,6 +10,7 @@ import com.kiosk.store.catalog.ProductRepository;
 import com.kiosk.store.catalog.SortOption;
 import com.kiosk.store.order.Order;
 import com.kiosk.store.order.OrderRepository;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
@@ -125,33 +127,47 @@ class StorefrontTest {
     @Test
     void theCartIsCappedAtTheStockOnHand() throws Exception {
         Product product = fixtures.product("10.00", 3);
-        MockHttpSession session = new MockHttpSession();
-        addToCart(session, product, 50);
-        mvc.perform(get("/cart").session(session)).andExpect(content().string(containsString("$30.00")));
+        Cookie cart = addToCart(product, 50);
+        mvc.perform(get("/cart").cookie(cart)).andExpect(content().string(containsString("$30.00")));
+    }
+
+    @Test
+    void theCartOutlivesTheSessionAndIsPrivateToItsCookie() throws Exception {
+        Product product = fixtures.product("10.00", 5);
+        Cookie cart = addToCart(product, 2);
+        assertThat(cart.isHttpOnly()).isTrue();
+
+        // No session is shared between these requests, as after a server restart.
+        mvc.perform(post("/cart/items/" + product.getId()).cookie(cart).with(csrf()).param("quantity", "3"))
+                .andExpect(redirectedUrl("/cart"));
+        mvc.perform(get("/cart").cookie(cart)).andExpect(content().string(containsString("$30.00")));
+        mvc.perform(get("/cart")).andExpect(content().string(containsString("nothing in here yet")));
+        mvc.perform(get("/cart").cookie(new Cookie(Cart.COOKIE, "' or 1=1 --"))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("nothing in here yet")));
     }
 
     @Test
     void aNewCustomerCanRegisterMidCheckoutAndOrderOnce() throws Exception {
         Product product = fixtures.product("10.00", 5);
         MockHttpSession session = new MockHttpSession();
-        addToCart(session, product, 2);
+        Cookie cart = addToCart(product, 2);
 
-        mvc.perform(get("/checkout").session(session)).andExpect(redirectedUrl("/login"));
+        mvc.perform(get("/checkout").session(session).cookie(cart)).andExpect(redirectedUrl("/login"));
         String email = UUID.randomUUID() + "@example.test";
         String next = mvc.perform(post("/register").session(session).with(csrf())
                         .param("fullName", "Ada Example").param("email", email.toUpperCase()).param("password", Fixtures.PASSWORD))
                 .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
         assertThat(next).contains("/checkout");
 
-        String page = mvc.perform(get("/checkout").session(session)).andExpect(status().isOk())
+        String page = mvc.perform(get("/checkout").session(session).cookie(cart)).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         String token = hidden(page, "checkoutToken");
         String total = hidden(page, "expectedTotal");
         assertThat(total).isEqualTo("26.00");
 
-        String orderUrl = checkout(session, token, total).getResponse().getRedirectedUrl();
+        String orderUrl = checkout(session, cart, token, total).getResponse().getRedirectedUrl();
         assertThat(orderUrl).startsWith("/orders/K-");
-        assertThat(checkout(session, token, total).getResponse().getRedirectedUrl()).isEqualTo(orderUrl);
+        assertThat(checkout(session, cart, token, total).getResponse().getRedirectedUrl()).isEqualTo(orderUrl);
         assertThat(fixtures.stockOf(product)).isEqualTo(3);
 
         mvc.perform(get(orderUrl).session(session)).andExpect(status().isOk())
@@ -163,10 +179,9 @@ class StorefrontTest {
 
     @Test
     void checkoutShowsWhatIsMissing() throws Exception {
-        MockHttpSession session = new MockHttpSession();
-        addToCart(session, fixtures.product("10.00", 5), 1);
+        Cookie cart = addToCart(fixtures.product("10.00", 5), 1);
         User customer = fixtures.customer();
-        mvc.perform(checkoutRequest(session, UUID.randomUUID().toString(), "16.00").param("country", "")
+        mvc.perform(checkoutRequest(cart, UUID.randomUUID().toString(), "16.00").param("country", "")
                         .with(user(new StoreUser(customer))).with(request -> {
                             request.setParameter("city", "");
                             return request;
@@ -178,12 +193,11 @@ class StorefrontTest {
     @Test
     void aPriceChangeIsShownBeforeOrdering() throws Exception {
         Product product = fixtures.product("10.00", 5);
-        MockHttpSession session = new MockHttpSession();
-        addToCart(session, product, 1);
+        Cookie cart = addToCart(product, 1);
         fixtures.changePrice(product, "20.00");
-        String page = mvc.perform(checkoutRequest(session, UUID.randomUUID().toString(), "16.00")
+        String page = mvc.perform(checkoutRequest(cart, UUID.randomUUID().toString(), "16.00")
                         .with(user(new StoreUser(fixtures.customer()))))
-                .andExpect(status().isOk()).andExpect(content().string(containsString("Prices changed")))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("The total changed")))
                 .andReturn().getResponse().getContentAsString();
         assertThat(hidden(page, "expectedTotal")).isEqualTo("26.00");
         assertThat(page).contains("1 Test Street"); // what they typed is kept
@@ -205,18 +219,20 @@ class StorefrontTest {
         mvc.perform(post("/cart/add").param("slug", "enamel-mug")).andExpect(status().isForbidden());
     }
 
-    private void addToCart(MockHttpSession session, Product product, int quantity) throws Exception {
-        mvc.perform(post("/cart/add").session(session).with(csrf())
+    /** Adds as a new visitor and returns the cookie that identifies their cart. */
+    private Cookie addToCart(Product product, int quantity) throws Exception {
+        return mvc.perform(post("/cart/add").with(csrf())
                         .param("slug", product.getSlug()).param("quantity", String.valueOf(quantity)))
-                .andExpect(redirectedUrl("/products/" + product.getSlug()));
+                .andExpect(redirectedUrl("/products/" + product.getSlug()))
+                .andReturn().getResponse().getCookie(Cart.COOKIE);
     }
 
-    private MvcResult checkout(MockHttpSession session, String token, String total) throws Exception {
-        return mvc.perform(checkoutRequest(session, token, total)).andExpect(status().is3xxRedirection()).andReturn();
+    private MvcResult checkout(MockHttpSession session, Cookie cart, String token, String total) throws Exception {
+        return mvc.perform(checkoutRequest(cart, token, total).session(session)).andExpect(status().is3xxRedirection()).andReturn();
     }
 
-    private static MockHttpServletRequestBuilder checkoutRequest(MockHttpSession session, String token, String total) {
-        return post("/checkout").session(session).with(csrf())
+    private static MockHttpServletRequestBuilder checkoutRequest(Cookie cart, String token, String total) {
+        return post("/checkout").cookie(cart).with(csrf())
                 .param("recipient", "Ada Example").param("phone", "+1 555 0100").param("addressLine", "1 Test Street")
                 .param("city", "Testville").param("postalCode", "12345").param("country", "Testland")
                 .param("paymentMethod", "CARD").param("checkoutToken", token).param("expectedTotal", total);

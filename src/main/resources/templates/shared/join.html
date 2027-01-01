@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout :: page(|Join ${cart.name}|, ~{::content})}">
+<body>
+<th:block th:fragment="content">
+  <div class="narrow">
+    <h1>Join “<span th:text="${cart.name}">Camping trip</span>”?</h1>
+    <p><span th:text="${cart.owner.fullName}">Ada</span> invited you to fill a cart together. Everyone in it can see your name and what you add.</p>
+    <form th:action="@{/shared/join/{token}(token=${cart.joinToken})}" method="post">
+      <button class="button wide">Join this cart</button>
+    </form>
+  </div>
+</th:block>
+</body>
+</html>

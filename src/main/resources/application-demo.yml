@@ -1,7 +1,7 @@
 # Local development: embedded database, sample products, simulated card payments.
 spring:
   datasource:
-    url: jdbc:h2:file:./data/kiosk
+    url: jdbc:h2:file:./data/kiosk;DB_CLOSE_ON_EXIT=FALSE   # let the app close it after the last request
     username: sa
     password: ""
 

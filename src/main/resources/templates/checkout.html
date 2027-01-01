@@ -4,7 +4,7 @@
 <body>
 <th:block th:fragment="content">
   <h1>Checkout</h1>
-  <form class="split" th:object="${form}" th:action="@{/checkout}" method="post" data-once>
+  <form class="split" th:object="${form}" th:action="${sharedCartId} ? @{/shared/{id}/checkout(id=${sharedCartId})} : @{/checkout}" method="post" data-once>
     <div>
       <fieldset>
         <legend>Where should it go?</legend>
@@ -60,6 +60,7 @@
           <span th:text="${m.label}">Card</span>
         </label>
         <span class="field-error" th:if="${#fields.hasErrors('paymentMethod')}" th:errors="*{paymentMethod}"></span>
+        <p class="muted" th:if="${sharedCartId}">If you don't split it, you pay for the whole cart.</p>
         <p class="muted" th:if="${@environment.matchesProfiles('demo')}">This is a demo store. Card payments are simulated and nothing is charged.</p>
       </fieldset>
       <button class="button wide">Place order</button>

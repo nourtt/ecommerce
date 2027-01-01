@@ -15,10 +15,13 @@ import java.time.format.FormatStyle;
 public class Formats {
     private final StoreProperties store;
     private final DateTimeFormatter dateTime;
+    private final DateTimeFormatter time;
 
     public Formats(StoreProperties store) {
         this.store = store;
         this.dateTime = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+                .withLocale(store.locale()).withZone(ZoneId.systemDefault());
+        this.time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
                 .withLocale(store.locale()).withZone(ZoneId.systemDefault());
     }
 
@@ -30,5 +33,9 @@ public class Formats {
 
     public String date(Instant instant) {
         return dateTime.format(instant);
+    }
+
+    public String time(Instant instant) {
+        return time.format(instant);
     }
 }

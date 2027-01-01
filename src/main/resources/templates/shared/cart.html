@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout :: page(${cart.name}, ~{::content})}">
+<body>
+<th:block th:fragment="content">
+  <div id="live" th:fragment="live" th:attr="data-live=@{/shared/{id}/live(id=${cart.id})},data-events=@{/shared/{id}/events(id=${cart.id})}">
+    <div class="listing-head">
+      <div>
+        <a class="crumb" th:href="@{/shared}">Shared carts</a>
+        <h1 th:text="${cart.name}">Camping trip</h1>
+      </div>
+      <a class="button quiet" th:if="${cart.open}" th:href="@{/products}">Add products</a>
+    </div>
+    <p class="message" th:if="${cart.reopened}">The last order was cancelled and anyone who paid was refunded. You can change the cart and order again.</p>
+
+    <div class="split">
+      <div>
+        <section class="person" th:each="person : ${cart.people}">
+          <div class="person-head">
+            <h2><span th:text="${person.name}">Ada</span><span class="muted" th:if="${person.you}"> (you)</span></h2>
+            <span class="muted" th:if="${person.lines.empty}">Nothing added yet</span>
+          </div>
+          <ul class="lines">
+            <li th:each="line : ${person.lines}">
+              <span class="thumb"><th:block th:replace="~{fragments :: picture(${line.imageUrl}, '')}"/></span>
+              <div class="line-main">
+                <a th:href="@{/products/{slug}(slug=${line.slug})}" th:text="${line.name}">Mug</a>
+                <span class="muted"><th:block th:unless="${cart.open and person.you}"><span th:text="${line.quantity}">1</span> × </th:block><span th:text="${@formats.money(line.unitPrice)}">$11</span></span>
+                <span class="field-error" th:if="${line.problem}" th:text="${line.problem}">Only 3 left</span>
+              </div>
+              <form class="quantity" th:if="${cart.open and person.you}" th:action="@{/shared/{id}/items/{item}(id=${cart.id},item=${line.itemId})}" method="post" data-autosubmit>
+                <input type="number" name="quantity" min="1" max="99" required th:value="${line.quantity}" th:attr="aria-label=${'Quantity of ' + line.name}">
+                <button class="button quiet">Update</button>
+              </form>
+              <form th:if="${cart.open and (person.you or cart.organizer)}" th:action="@{/shared/{id}/items/{item}/remove(id=${cart.id},item=${line.itemId})}" method="post">
+                <button class="link" th:attr="aria-label=${'Remove ' + line.name + ' added by ' + person.name}">Remove</button>
+              </form>
+              <span class="amount" th:text="${@formats.money(line.total())}">$22</span>
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <div class="panel" th:if="${cart.open}">
+        <h2>Invite people</h2>
+        <label class="visually-hidden" for="join-link">Link to join this cart</label>
+        <input id="join-link" type="text" readonly th:value="${joinUrl}">
+        <div class="link-actions">
+          <button class="link" type="button" data-copy="#join-link">Copy link</button>
+          <form th:if="${cart.organizer}" th:action="@{/shared/{id}/link(id=${cart.id})}" method="post" data-confirm="Make a new link? The old one will stop working.">
+            <button class="link">Make a new link</button>
+          </form>
+        </div>
+        <th:block th:unless="${cart.empty}">
+          <h2>If you split it</h2>
+          <ul class="mini-lines">
+            <li th:each="person : ${cart.people}" th:unless="${person.lines.empty}"><span th:text="${person.name}">Ada</span>
+              <span th:text="${@formats.money(person.total)}">$17</span></li>
+          </ul>
+          <dl th:replace="~{fragments :: totals(${cart.totals})}"></dl>
+          <p class="muted" th:unless="${cart.totals.shippingFree}">Shipping is divided evenly.</p>
+        </th:block>
+        <th:block th:if="${cart.organizer}">
+          <a class="button wide" th:if="${cart.readyForCheckout}" th:href="@{/shared/{id}/checkout(id=${cart.id})}">Check out</a>
+          <p class="field-error" th:if="${!cart.empty and !cart.readyForCheckout}">Fix the items marked in the cart to check out.</p>
+          <form class="quiet-action" th:action="@{/shared/{id}/delete(id=${cart.id})}" method="post" data-confirm="Delete this cart for everyone?"><button class="link">Delete cart</button></form>
+        </th:block>
+        <th:block th:unless="${cart.organizer}">
+          <p class="muted"><span th:text="${cart.organizerName}">Ada</span> places the order when everyone is ready.</p>
+          <form class="quiet-action" th:action="@{/shared/{id}/leave(id=${cart.id})}" method="post" data-confirm="Leave this cart? Your items will be removed."><button class="link">Leave cart</button></form>
+        </th:block>
+      </div>
+
+      <div class="panel payment" th:unless="${cart.open}">
+        <h2 th:text="${cart.paying} ? ${cart.paidCount() + ' of ' + #lists.size(cart.shares) + ' paid'} : ${'Order ' + #strings.toLowerCase(cart.order.status.label)}">1 of 3 paid</h2>
+        <p th:if="${cart.paying}">The items are reserved until <strong th:text="${@formats.time(cart.order.paymentDeadline)}">4:30 PM</strong>. If someone hasn't paid by then, the order is cancelled and everyone gets their money back.</p>
+        <p class="muted" th:unless="${cart.paying}">Order <span th:text="${cart.order.number}">K-1</span></p>
+        <ul class="shares">
+          <li th:each="s : ${cart.shares}" th:with="mine=${s.user.id == #authentication.principal.id},amount=${@formats.money(s.amount)}">
+            <span><span th:text="${s.user.fullName}">Ada</span><br><span class="muted" th:if="${s.paid}" th:text="${s.paidBy.id == s.user.id} ? 'Paid' : 'Paid by ' + ${s.paidBy.fullName}">Paid</span><span class="muted" th:unless="${s.paid}" th:text="${s.status.label}">Not paid yet</span></span>
+            <span class="amount" th:text="${amount}">$17</span>
+            <form th:if="${cart.paying and !s.paid}" th:action="@{/shared/{id}/pay/{share}(id=${cart.id},share=${s.id})}" method="post" data-once
+                  th:attr="data-confirm=${mine ? null : 'Pay ' + amount + ' for ' + s.user.fullName + '?'}">
+              <button class="button wide" th:classappend="${mine} ? '' : 'quiet'" th:text="${mine} ? 'Pay my part' : 'Pay for ' + ${s.user.fullName}">Pay my part</button>
+            </form>
+          </li>
+        </ul>
+        <dl th:replace="~{fragments :: totals(${cart.totals})}"></dl>
+        <p class="muted" th:if="${cart.paying and @environment.matchesProfiles('demo')}">This is a demo store. Card payments are simulated and nothing is charged.</p>
+        <p th:if="${cart.organizer}"><a th:href="@{/orders/{n}(n=${cart.order.number})}">Order details</a></p>
+        <form class="quiet-action" th:if="${cart.organizer and cart.paying}" th:action="@{/orders/{n}/cancel(n=${cart.order.number})}" method="post" data-confirm="Cancel the order? Anyone who paid gets a refund."><button class="link">Cancel the order</button></form>
+      </div>
+    </div>
+  </div>
+</th:block>
+</body>
+</html>

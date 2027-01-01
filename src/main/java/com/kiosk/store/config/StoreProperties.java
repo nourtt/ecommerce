@@ -9,6 +9,7 @@ import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Currency;
 import java.util.Locale;
 
@@ -21,6 +22,7 @@ public record StoreProperties(
         @NotNull @PositiveOrZero BigDecimal shippingFee,
         @NotNull @PositiveOrZero BigDecimal freeShippingFrom,
         @Min(0) int lowStockThreshold,
+        @NotNull Duration splitPaymentWindow,
         @NotNull Path uploadDir,
         Credentials admin,
         Credentials demoCustomer) {

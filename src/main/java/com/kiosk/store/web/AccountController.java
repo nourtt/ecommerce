@@ -4,6 +4,7 @@ import com.kiosk.store.account.AccountService;
 import com.kiosk.store.account.RegistrationForm;
 import com.kiosk.store.account.Role;
 import com.kiosk.store.account.StoreUser;
+import com.kiosk.store.order.Order;
 import com.kiosk.store.order.OrderException;
 import com.kiosk.store.order.OrderNotFoundException;
 import com.kiosk.store.order.OrderRepository;
@@ -88,8 +89,9 @@ class AccountController {
 
     @GetMapping("/orders/{number}")
     String order(@AuthenticationPrincipal StoreUser user, @PathVariable String number, Model model) {
-        model.addAttribute("order", orders.findByNumberAndUserId(number, user.getId())
-                .orElseThrow(OrderNotFoundException::new));
+        Order order = orders.findByNumberAndUserId(number, user.getId()).orElseThrow(OrderNotFoundException::new);
+        model.addAttribute("order", order);
+        model.addAttribute("shares", orderService.sharesOf(order));
         return "order";
     }
 

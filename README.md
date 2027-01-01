@@ -28,8 +28,9 @@ and `TEST_DATABASE_PASSWORD` to an empty database.
 | Package    | What it does                                                        |
 |------------|---------------------------------------------------------------------|
 | `catalog`  | Products, categories, search, stock                                 |
-| `cart`     | Session cart                                                        |
-| `order`    | Pricing, checkout, order status, cancellation                       |
+| `cart`     | Each visitor's own cart, kept in the database                       |
+| `shared`   | Shared carts: members, join links, live updates                     |
+| `order`    | Pricing, checkout, split payment, order status, cancellation        |
 | `payment`  | `PaymentGateway` interface and the simulated version                |
 | `account`  | Users, registration, sign-in                                        |
 | `admin`    | Product, category and order management, photo uploads               |
@@ -42,6 +43,29 @@ change; don't edit one that has already run. The search indexes need the `pg_trg
 PostgreSQL 13 and later.
 
 Store name, currency, shipping fee and the free shipping threshold are under `store:` in `application.yml`.
+
+## Shared carts
+
+Several signed-in people fill one cart and each pay for what they added.
+
+1. Someone starts a shared cart and sends the join link. Everyone's page updates live.
+2. The organizer enters the address and chooses split payment. The stock is reserved and each person's part is
+   fixed: their own items plus an even share of shipping.
+3. The order is placed when the last part is paid. Anyone can also pay for someone else.
+4. If someone hasn't paid within 30 minutes (`split-payment-window`), everyone is refunded, the stock goes back
+   and the cart opens again.
+
+Design choices:
+
+- **Lines belong to people, not to the cart.** Nobody can overwrite someone else's quantity. The organizer can
+  only remove other people's lines.
+- **Edits and checkout take turns** by locking the cart row. Payments, cancellation and the deadline take turns by
+  locking the order row, so nobody is charged twice or after a cancellation.
+- **Live updates use server-sent events, not WebSockets,** because messages only go one way. They say "something
+  changed" and carry no data; each page then fetches the cart with its own sign-in.
+- **The cart's state comes from its latest order** instead of being stored separately, so the two can't disagree.
+
+To try it alone, open http://localhost:8080 and http://127.0.0.1:8080. They keep separate sign-ins.
 
 ## How orders stay correct
 
@@ -107,6 +131,7 @@ Without the `demo` profile the app expects PostgreSQL and these environment vari
 | `UPLOAD_DIR`                                        | Where product photos are kept                  |
 | `PORT`                                              | Defaults to 8080                               |
 | `COOKIE_SECURE`                                     | Defaults to `true`, which requires HTTPS       |
+| `FORWARD_HEADERS`                                   | Set to `framework` behind a proxy that sets `X-Forwarded-*`, so join links use the public address |
 
 ### Before taking real orders
 
@@ -116,6 +141,9 @@ Without the `demo` profile the app expects PostgreSQL and these environment vari
   "awaiting payment" step.
 - **Email:** no order confirmations, email verification or password reset yet.
 - **Sign-in:** there is no limit on failed attempts yet.
-- **More than one server:** carts and sign-ins live in server memory. Add Spring Session, and put uploads on shared
-  storage.
+- **More than one server:** sign-ins live in server memory, and live cart updates only reach pages on the same
+  server. Add Spring Session and a shared channel such as Redis or PostgreSQL `LISTEN/NOTIFY`, and put uploads on
+  shared storage.
+- **Refunds:** several refunds happen in one transaction when a split order is cancelled. If one fails, all are tried
+  again, so the provider must treat a repeated refund as the same one.
 - **Tax:** prices are treated as final. No tax is calculated.

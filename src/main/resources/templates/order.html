@@ -14,6 +14,7 @@
       <button class="button quiet">Cancel order</button>
     </form>
   </div>
+  <p th:if="${order.sharedCartId}"><a th:href="@{/shared/{id}(id=${order.sharedCartId})}">Open the shared cart</a> to see who ordered and paid for what.</p>
   <section th:replace="~{fragments :: orderDetails(${order})}"></section>
 </th:block>
 </body>

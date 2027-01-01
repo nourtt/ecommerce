@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout :: page('Shared carts', ~{::content})}">
+<body>
+<th:block th:fragment="content">
+  <h1>Shared carts</h1>
+  <p>Fill one cart with friends or family, then each pay for what you added.</p>
+  <form class="inline" th:action="@{/shared}" method="post">
+    <div class="field"><label for="name">Name your cart</label>
+      <input id="name" name="name" type="text" maxlength="80" placeholder="Camping trip" required></div>
+    <button class="button">Start a shared cart</button>
+  </form>
+  <p class="muted" th:if="${cartCount > 0}">What's in your own cart now will move into it.</p>
+  <th:block th:unless="${#lists.isEmpty(memberships)}">
+    <h2>Your shared carts</h2>
+    <ul class="mini-lines low">
+      <li th:each="m : ${memberships}"><a th:href="@{/shared/{id}(id=${m.cart.id})}" th:text="${m.cart.name}">Camping trip</a>
+        <span class="muted" th:text="${m.cart.owner.id == userId} ? 'Started by you' : 'Started by ' + ${m.cart.owner.fullName}">Started by Ada</span></li>
+    </ul>
+  </th:block>
+</th:block>
+</body>
+</html>

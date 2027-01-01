@@ -20,15 +20,9 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.Callable;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -113,7 +107,7 @@ class OrderServiceTest {
         fixtures.changePrice(mug, "12.00");
 
         assertThatThrownBy(() -> service.place(customer.getId(), Map.of(mug.getId(), 1), form(PaymentMethod.CARD, "16.00")))
-                .isInstanceOf(OrderException.class).hasMessageContaining("Prices changed");
+                .isInstanceOf(OrderException.class).hasMessageContaining("total changed");
 
         assertThat(fixtures.stockOf(mug)).isEqualTo(5);
         verify(gateway, never()).charge(any(), any(), any());
@@ -136,7 +130,7 @@ class OrderServiceTest {
     void concurrentCheckoutsNeverOversell() throws Exception {
         Product rare = fixtures.product("10.00", 3);
 
-        List<Object> results = atOnce(8, () -> service.place(customer.getId(), Map.of(rare.getId(), 1),
+        List<Object> results = Concurrently.run(8, () -> service.place(customer.getId(), Map.of(rare.getId(), 1),
                 form(PaymentMethod.CASH_ON_DELIVERY, "16.00")));
 
         assertThat(results).filteredOn(Order.class::isInstance).hasSize(3);
@@ -149,7 +143,7 @@ class OrderServiceTest {
         Product mug = fixtures.product("10.00", 5);
         Order order = service.place(customer.getId(), Map.of(mug.getId(), 2), form(PaymentMethod.CARD, "26.00"));
 
-        atOnce(4, () -> {
+        Concurrently.run(4, () -> {
             service.cancelOwn(order.getNumber(), customer.getId());
             return null;
         });
@@ -187,29 +181,5 @@ class OrderServiceTest {
     private static CheckoutForm form(PaymentMethod method, String total) {
         return new CheckoutForm("Test Customer", "+1 555 0100", "1 Test Street", "Testville", "12345", "Testland",
                 method, UUID.randomUUID().toString(), new BigDecimal(total));
-    }
-
-    /** Runs the task on several threads released together. Collects each result or exception. */
-    private static List<Object> atOnce(int threads, Callable<?> task) throws Exception {
-        CountDownLatch start = new CountDownLatch(1);
-        try (ExecutorService pool = Executors.newFixedThreadPool(threads)) {
-            List<Future<Object>> futures = new ArrayList<>();
-            for (int i = 0; i < threads; i++) {
-                futures.add(pool.submit(() -> {
-                    start.await();
-                    try {
-                        return task.call();
-                    } catch (Exception e) {
-                        return e;
-                    }
-                }));
-            }
-            start.countDown();
-            List<Object> results = new ArrayList<>();
-            for (Future<Object> future : futures) {
-                results.add(future.get());
-            }
-            return results;
-        }
     }
 }

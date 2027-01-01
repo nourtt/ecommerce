@@ -4,7 +4,6 @@ import com.kiosk.store.cart.Cart;
 import com.kiosk.store.catalog.CatalogService;
 import com.kiosk.store.catalog.Category;
 import com.kiosk.store.config.StoreProperties;
-import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
@@ -34,8 +33,7 @@ class GlobalModel {
     }
 
     @ModelAttribute("cartCount")
-    int cartCount(HttpServletRequest request) {
-        // Touching the cart creates a session, so don't do that for visitors who have none.
-        return request.getSession(false) == null ? 0 : cart.itemCount();
+    int cartCount() {
+        return cart.itemCount();
     }
 }

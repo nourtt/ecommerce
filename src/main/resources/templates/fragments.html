@@ -57,6 +57,10 @@
     <h2>Payment</h2>
     <p th:text="${order.paymentMethod.label}">Card</p>
     <p class="muted" th:text="${order.paymentStatus.label}">Paid</p>
+    <ul class="mini-lines" th:unless="${#lists.isEmpty(shares)}">
+      <li th:each="s : ${shares}"><span th:text="${s.user.fullName}">Ada</span>
+        <span><span th:text="${@formats.money(s.amount)}">$9</span>, <span th:text="${#strings.toLowerCase(s.status.label)}">paid</span></span></li>
+    </ul>
   </div>
 </section>
 
